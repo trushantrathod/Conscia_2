@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import apiClient from '../../api/axiosConfig';
 import './UserDashboard.css';
 
+
 const UserDashboard = () => {
   // --- Global State ---
   const [products, setProducts] = useState([]);
@@ -27,6 +28,11 @@ const UserDashboard = () => {
   // --- AI Ethical Snapshot State ---
   const [snapshotText, setSnapshotText] = useState(null);
   const [isSnapshotLoading, setIsSnapshotLoading] = useState(false);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [reviewSubmitStatus, setReviewSubmitStatus] = useState({
+    type: '',
+    message: ''
+  });
 
   // --- Refs for Canvas & Animation ---
   const bgCanvasRef = useRef(null);
@@ -57,88 +63,187 @@ const UserDashboard = () => {
 
   // --- Background Canvas Animation Logic ---
   useEffect(() => {
-    // Mouse Glow Follower
-    const handleMouseMove = (e) => {
-      if (cursorGlowRef.current) {
-        cursorGlowRef.current.style.left = e.clientX + 'px';
-        cursorGlowRef.current.style.top = e.clientY + 'px';
-      }
-    };
-    document.addEventListener('mousemove', handleMouseMove);
-    const isMobile = window.innerWidth <= 768;
+    const isTouchDevice =
+      window.matchMedia('(max-width: 768px)').matches ||
+      window.matchMedia('(pointer: coarse)').matches;
 
-    if (!isMobile) {
-      document.addEventListener('mousemove', handleMouseMove);
+    // Disable expensive mouse/canvas effects on mobile/tablet.
+    if (isTouchDevice) {
+      if (cursorGlowRef.current) {
+        cursorGlowRef.current.style.display = 'none';
+      }
+      return;
     }
 
-    // Particle System
+    const handleMouseMove = (e) => {
+      if (cursorGlowRef.current) {
+        cursorGlowRef.current.style.left = `${e.clientX}px`;
+        cursorGlowRef.current.style.top = `${e.clientY}px`;
+      }
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+
     const canvas = bgCanvasRef.current;
     let animationId;
+    let resizeHandler;
+
     if (canvas) {
       const ctx = canvas.getContext('2d');
-      let w, h, particles = [];
+
+      let w = 0;
+      let h = 0;
+      let particles = [];
 
       const resize = () => {
         w = canvas.width = window.innerWidth;
         h = canvas.height = window.innerHeight;
       };
-      
+
       const createParticles = () => {
         particles = [];
-        const count = Math.floor((w * h) / 18000); // Dynamic particle density
+
+        // Desktop only: keep particle count reasonable.
+        const count = Math.min(
+          90,
+          Math.floor((w * h) / 22000)
+        );
+
         for (let i = 0; i < count; i++) {
           particles.push({
-            x: Math.random() * w, y: Math.random() * h,
+            x: Math.random() * w,
+            y: Math.random() * h,
             r: Math.random() * 1.5 + 0.3,
-            vx: (Math.random() - 0.5) * 0.15, vy: (Math.random() - 0.5) * 0.15,
+            vx: (Math.random() - 0.5) * 0.15,
+            vy: (Math.random() - 0.5) * 0.15,
             a: Math.random() * 0.5 + 0.1,
-            color: Math.random() > 0.5 ? '110,231,247' : '167,139,250',
+            color:
+              Math.random() > 0.5
+                ? '110,231,247'
+                : '167,139,250'
           });
         }
       };
 
       const draw = () => {
         ctx.clearRect(0, 0, w, h);
-        
-        // Ambient background gradient blobs
+
         const blobs = [
-          { x: w * 0.15, y: h * 0.2, r: 280, c: '110,231,247', a: 0.04 },
-          { x: w * 0.85, y: h * 0.7, r: 320, c: '167,139,250', a: 0.04 },
-          { x: w * 0.5,  y: h * 0.5, r: 200, c: '52,211,153',  a: 0.02 },
+          {
+            x: w * 0.15,
+            y: h * 0.2,
+            r: 280,
+            c: '110,231,247',
+            a: 0.04
+          },
+          {
+            x: w * 0.85,
+            y: h * 0.7,
+            r: 320,
+            c: '167,139,250',
+            a: 0.04
+          },
+          {
+            x: w * 0.5,
+            y: h * 0.5,
+            r: 200,
+            c: '52,211,153',
+            a: 0.02
+          }
         ];
-        
-        blobs.forEach(b => {
-          const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-          g.addColorStop(0, `rgba(${b.c},${b.a})`);
-          g.addColorStop(1, `rgba(${b.c},0)`);
+
+        blobs.forEach((b) => {
+          const g = ctx.createRadialGradient(
+            b.x,
+            b.y,
+            0,
+            b.x,
+            b.y,
+            b.r
+          );
+
+          g.addColorStop(
+            0,
+            `rgba(${b.c},${b.a})`
+          );
+
+          g.addColorStop(
+            1,
+            `rgba(${b.c},0)`
+          );
+
           ctx.beginPath();
-          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.arc(
+            b.x,
+            b.y,
+            b.r,
+            0,
+            Math.PI * 2
+          );
+
           ctx.fillStyle = g;
           ctx.fill();
         });
-        
-        // Update and draw particles
-        particles.forEach(p => {
-          p.x += p.vx; p.y += p.vy;
-          if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
-          if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+
+        particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < 0) p.x = w;
+          if (p.x > w) p.x = 0;
+          if (p.y < 0) p.y = h;
+          if (p.y > h) p.y = 0;
+
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${p.color},${p.a})`;
+          ctx.arc(
+            p.x,
+            p.y,
+            p.r,
+            0,
+            Math.PI * 2
+          );
+
+          ctx.fillStyle =
+            `rgba(${p.color},${p.a})`;
+
           ctx.fill();
         });
-        animationId = requestAnimationFrame(draw);
+
+        animationId =
+          requestAnimationFrame(draw);
       };
 
       resize();
       createParticles();
       draw();
-      window.addEventListener('resize', () => { resize(); createParticles(); });
+
+      resizeHandler = () => {
+        resize();
+        createParticles();
+      };
+
+      window.addEventListener(
+        'resize',
+        resizeHandler
+      );
     }
-    
+
     return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      if (animationId) cancelAnimationFrame(animationId);
+      document.removeEventListener(
+        'mousemove',
+        handleMouseMove
+      );
+
+      if (resizeHandler) {
+        window.removeEventListener(
+          'resize',
+          resizeHandler
+        );
+      }
+
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+      }
     };
   }, []);
 
@@ -432,13 +537,23 @@ const UserDashboard = () => {
 
       {/* Main Content Area */}
       {loadingInitial ? (
-        <div className="loading-state">
-          <div className="loader-orbs">
-            <div className="orb" style={{ '--d': '0s' }}></div>
-            <div className="orb" style={{ '--d': '.15s' }}></div>
-            <div className="orb" style={{ '--d': '.3s' }}></div>
+        <div className="dashboard-loader">
+          <div className="dashboard-loader-mark">
+            <div className="loader-ring"></div>
+            <div className="loader-core">✦</div>
           </div>
-          <p className="loading-text">Fetching insights...</p>
+
+          <div className="dashboard-loader-title">
+            Conscia
+          </div>
+
+          <div className="dashboard-loader-text">
+            Fetching ethical insights...
+          </div>
+
+          <div className="dashboard-loader-progress">
+            <span></span>
+          </div>
         </div>
       ) : (
         <main className={`product-grid ${viewMode === 'list' ? 'list-view' : ''}`}>
@@ -611,61 +726,164 @@ const UserDashboard = () => {
         </div>
       )}
 
-{/* --- REVIEW SUBMISSION MODAL --- */}
+      {/* --- REVIEW SUBMISSION MODAL --- */}
       {isReviewModalOpen && (
-        <div className="review-modal" onClick={() => setIsReviewModalOpen(false)}>
-          <div className="review-modal-box" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="review-modal"
+          onClick={() => {
+            if (!isSubmittingReview) {
+              setIsReviewModalOpen(false);
+            }
+          }}
+        >
+          <div
+            className="review-modal-box"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h3>Share Your Experience</h3>
-            <textarea 
-              id="review-textarea" 
+
+            <textarea
+              id="review-textarea"
               placeholder="What's your take on this product's ethics?"
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
-              autoFocus /* Automatically selects the text box for the user */
-            ></textarea>
+              autoFocus
+              disabled={isSubmittingReview}
+            />
+
+            {reviewSubmitStatus.message && (
+              <div
+                className={`review-submit-status ${reviewSubmitStatus.type}`}
+              >
+                {reviewSubmitStatus.type === 'loading' && (
+                  <span className="status-pulse"></span>
+                )}
+
+                {reviewSubmitStatus.type === 'success' && (
+                  <span>✓</span>
+                )}
+
+                {reviewSubmitStatus.type === 'error' && (
+                  <span>!</span>
+                )}
+
+                <span>{reviewSubmitStatus.message}</span>
+              </div>
+            )}
+
             <div className="review-modal-actions">
-              <button className="btn-secondary" onClick={() => setIsReviewModalOpen(false)}>Cancel</button>
-              
-              <button 
-                className="btn-primary" 
+
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={isSubmittingReview}
+                onClick={() => {
+                  setIsReviewModalOpen(false);
+                  setReviewSubmitStatus({
+                    type: '',
+                    message: ''
+                  });
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="btn-primary review-submit-btn"
+                disabled={
+                  isSubmittingReview ||
+                  !reviewText.trim()
+                }
                 onClick={async () => {
-                  if (!reviewText.trim()) return;
-                  
+                  const trimmedReview = reviewText.trim();
+
+                  if (!trimmedReview || isSubmittingReview) {
+                    return;
+                  }
+
+                  setIsSubmittingReview(true);
+
+                  setReviewSubmitStatus({
+                    type: 'loading',
+                    message: 'Analyzing your review...'
+                  });
+
                   try {
-                    // Send to backend
-                    const response = await apiClient.post(`/products/${selectedProduct.product_id}/reviews`, { 
-                      reviewText 
-                    });
+                    const response = await apiClient.post(
+                      `/products/${selectedProduct.product_id}/reviews`,
+                      {
+                        reviewText: trimmedReview
+                      }
+                    );
 
                     const { newScore, reviews } = response.data;
 
-                    // Update UI locally without reloading
-                    const updatedProduct = { 
-                      ...selectedProduct, 
-                      reviews: reviews,
-                      public_sentiment_score: newScore 
+                    const updatedProduct = {
+                      ...selectedProduct,
+                      reviews,
+                      public_sentiment_score: newScore
                     };
-                    
+
                     setSelectedProduct(updatedProduct);
-                    
-                    setProducts(prevProducts => 
-                      prevProducts.map(p => p.product_id === updatedProduct.product_id ? updatedProduct : p)
+
+                    setProducts(prevProducts =>
+                      prevProducts.map(product =>
+                        product.product_id === updatedProduct.product_id
+                          ? updatedProduct
+                          : product
+                      )
                     );
 
-                    setIsReviewModalOpen(false);
                     setReviewText('');
+
+                    setReviewSubmitStatus({
+                      type: 'success',
+                      message: 'Review submitted successfully!'
+                    });
+
+                    setTimeout(() => {
+                      setIsReviewModalOpen(false);
+
+                      setReviewSubmitStatus({
+                        type: '',
+                        message: ''
+                      });
+                    }, 1200);
+
                   } catch (error) {
-                    console.error("Failed to submit review", error);
-                    alert("Failed to save your review. Please try again.");
+                    console.error(
+                      'Failed to submit review:',
+                      error
+                    );
+
+                    setReviewSubmitStatus({
+                      type: 'error',
+                      message:
+                        'We could not save your review. Please try again.'
+                    });
+
+                  } finally {
+                    setIsSubmittingReview(false);
                   }
                 }}
               >
-                Submit Review
+                {isSubmittingReview ? (
+                  <>
+                    <span className="review-submit-spinner"></span>
+                    Analyzing...
+                  </>
+                ) : (
+                  <>
+                    ✓ Submit Review
+                  </>
+                )}
               </button>
+
             </div>
           </div>
         </div>
-      )}
+        )}
     </div>
   );
 };
