@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { useAuthStore } from './store/authStore';
 
 // Components & Layouts
@@ -13,7 +13,7 @@ import UserDashboard from './pages/dashboard/UserDashboard';
 import AdminDashboard from './pages/dashboard/AdminDashboard';
 import Settings from './pages/dashboard/Settings';
 import MyReviews from './pages/dashboard/MyReviews';
-import About from './pages/dashboard/About'; // <-- IMPORTED ABOUT PAGE
+import About from './pages/dashboard/About';
 
 export default function App() {
   const { initializeAuth, isLoading } = useAuthStore();
@@ -22,22 +22,19 @@ export default function App() {
     initializeAuth();
   }, [initializeAuth]);
 
-  if (isLoading) {
-    return <Loader fullScreen={true} />;
-  }
-
   return (
     <Router>
       <Routes>
-        <Route path="/auth" element={<AuthForm />} />
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<About />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/research" element={<About />} />
+        <Route path="/auth" element={isLoading ? <Loader fullScreen={true} /> : <AuthForm />} />
 
         {/* Protected Routes (Require Authentication) */}
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<UserDashboard />} />
             <Route path="/reviews" element={<MyReviews />} /> 
-            <Route path="/about" element={<About />} /> {/* <-- THE NEW ROUTE */}
             <Route path="/settings" element={<Settings />} /> 
           </Route>
         </Route>

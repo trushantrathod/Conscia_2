@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../store/authStore';
 import { auth } from '../config/firebase';
 import './DashboardLayout.css';
 
@@ -8,15 +7,13 @@ import Chatbot from '../components/chatbot/Chatbot';
 
 const DashboardLayout = () => {
   const navigate = useNavigate();
-  const { clearAuth } = useAuthStore();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
       await auth.signOut();
-      clearAuth();
-      navigate('/auth');
+      navigate('/', { replace: true });
     } catch (error) {
       console.error('Error signing out:', error);
     }

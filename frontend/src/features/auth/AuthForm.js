@@ -19,7 +19,6 @@ const AuthForm = () => {
   // ---------------------------------------------------------------------------
   // UI STATES
   // ---------------------------------------------------------------------------
-  const [isAuthVisible, setIsAuthVisible] = useState(false);
   const [isLogin, setIsLogin] = useState(true);
 
   // ---------------------------------------------------------------------------
@@ -76,6 +75,10 @@ const AuthForm = () => {
           handleMouseMove
         );
       };
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return () => document.removeEventListener('mousemove', handleMouseMove);
     }
 
     const ctx = canvas.getContext('2d');
@@ -409,70 +412,9 @@ const AuthForm = () => {
           CONSCIA
         </div>
 
-        {!isAuthVisible && (
-          <button
-            className="nav-login-btn"
-            onClick={() =>
-              setIsAuthVisible(true)
-            }
-          >
-            Login
-          </button>
-        )}
-
+        <button className="nav-login-btn" type="button" onClick={() => navigate('/')} disabled={isLoading}>Home</button>
       </nav>
-
       <main className="landing-main">
-
-        {!isAuthVisible ? (
-
-          <div className="hero-section">
-
-            <div className="hero-badge">
-              AI Powered Ethical Shopping Companion
-            </div>
-
-            <h1 className="hero-title">
-              Ethical transparency <br />
-
-              <span className="hero-accent">
-                before you buy.
-              </span>
-            </h1>
-
-            <p className="hero-description">
-              Bridge the intention-action gap in
-              e-commerce. Conscia utilizes a
-              Teacher-Student neural network and
-              Explainable AI (LIME) to analyze
-              real-time consumer reviews,
-              exposing greenwashing and
-              delivering transparent scores
-              across Environmental Impact,
-              Labor Rights, Animal Welfare,
-              and Corporate Governance.
-            </p>
-
-            <div className="hero-actions">
-
-              <button
-                className="btn-primary-large"
-                onClick={() =>
-                  setIsAuthVisible(true)
-                }
-              >
-                Access Dashboard
-                <span className="arrow">
-                  →
-                </span>
-              </button>
-
-            </div>
-
-          </div>
-
-        ) : (
-
           <div className="auth-section">
 
             <div className="auth-card">
@@ -481,7 +423,7 @@ const AuthForm = () => {
                 className="back-btn"
                 disabled={isLoading}
                 onClick={() => {
-                  setIsAuthVisible(false);
+                  navigate('/', { replace: true });
                   setError('');
                   setSuccessMsg('');
                   setLoginMessage('');
@@ -546,11 +488,13 @@ const AuthForm = () => {
                 {/* EMAIL */}
                 <div className="form-group">
 
-                  <label>
+                  <label htmlFor="conscia-email">
                     Email address
                   </label>
 
                   <input
+                    id="conscia-email"
+                    autoComplete="email"
                     type="email"
                     placeholder="name@example.com"
                     value={email}
@@ -566,11 +510,13 @@ const AuthForm = () => {
                 {/* PASSWORD */}
                 <div className="form-group">
 
-                  <label>
+                  <label htmlFor="conscia-password">
                     Password
                   </label>
 
                   <input
+                    id="conscia-password"
+                    autoComplete={isLogin ? "current-password" : "new-password"}
                     type="password"
                     placeholder="••••••••"
                     value={password}
@@ -685,8 +631,6 @@ const AuthForm = () => {
             </div>
 
           </div>
-
-        )}
 
       </main>
 
