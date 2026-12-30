@@ -149,6 +149,14 @@ The Express base URL is `http://localhost:5000/api`. Apart from the health check
 | GET | `/products/my-reviews` | Read the signed-in user's reviews |
 | POST | `/chat` | Send a JSON body containing `message` |
 
+## Contributing
+
+Start with the [contributor guide](CONTRIBUTING.md). To check the scoring example above without Firebase, API keys, or model downloads, run this from the repository root with Python 3.11.
+
+```bash
+python -m unittest discover -s backend/tests -v
+```
+
 ## Author
 
 **[Trushant Rathod](https://github.com/trushantrathod)** · Computer Engineering, University of Mumbai
